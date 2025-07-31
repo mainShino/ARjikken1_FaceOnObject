@@ -384,10 +384,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   arTrackedImageManager: {fileID: 1089084424}
   markerNameToPrefab:
-  - name: IMG_9616
+  - name: sticker_w
     prefab: {fileID: 4881730589134060240, guid: ac263c939862d4409b4a6d6e84fd20de, type: 3}
-  - name: IMG_9617
+  - name: sticker_b
     prefab: {fileID: 7692516710399678603, guid: 945a2912a40194629873190678eb6b54, type: 3}
+  - name: onobook
+    prefab: {fileID: 4881730589134060240, guid: ac263c939862d4409b4a6d6e84fd20de, type: 3}
   trackingStateText: {fileID: 1631026217}
 --- !u!114 &1089084424
 MonoBehaviour:
