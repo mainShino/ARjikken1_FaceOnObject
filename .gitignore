@@ -48,6 +48,11 @@ ExportedObj/
 *.pdb.meta
 *.mdb.meta
 
+# Private Images (ARマーカー画像などの非公開ファイル)
+Assets/Images/*.jpg
+Assets/Images/*.png
+Assets/Images/*.jpeg
+
 # Unity3D generated file on crash reports
 sysinfo.txt
 
