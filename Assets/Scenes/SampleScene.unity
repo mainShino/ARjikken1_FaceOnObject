@@ -386,10 +386,15 @@ MonoBehaviour:
   markerNameToPrefab:
   - name: sticker_w
     prefab: {fileID: 4881730589134060240, guid: ac263c939862d4409b4a6d6e84fd20de, type: 3}
+    markerType: 0
   - name: sticker_b
     prefab: {fileID: 7692516710399678603, guid: 945a2912a40194629873190678eb6b54, type: 3}
+    markerType: 1
   - name: onobook
     prefab: {fileID: 4881730589134060240, guid: ac263c939862d4409b4a6d6e84fd20de, type: 3}
+    markerType: 0
+  enableTapToToggle: 1
+  toggleAllObjects: 1
   trackingStateText: {fileID: 1631026217}
 --- !u!114 &1089084424
 MonoBehaviour:

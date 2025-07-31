@@ -13,10 +13,19 @@ using UnityEditor;
 #endif
 
 [Serializable]
+public enum MarkerType
+{
+    Dynamic,  // 動的：タップで表示/非表示切り替え
+    Static    // 静的：常時表示、タップ無効
+}
+
+[Serializable]
 public class NameToPrefab
 {
     public string name;
     public GameObject prefab;
+    [Header("Marker Behavior")]
+    public MarkerType markerType = MarkerType.Dynamic;  // デフォルトは動的
 }
 
 public class ImageTrackingObjectManager : MonoBehaviour
@@ -38,6 +47,9 @@ public class ImageTrackingObjectManager : MonoBehaviour
     
     // 各マーカーのオブジェクト表示状態を管理
     private Dictionary<string, bool> objectVisibilityStates = new Dictionary<string, bool>();
+    
+    // マーカータイプ管理（動的/静的の判別用）
+    private Dictionary<string, MarkerType> markerTypes = new Dictionary<string, MarkerType>();
 
     // トラッキング状態表示用のUI
     [SerializeField] 
@@ -206,6 +218,13 @@ public class ImageTrackingObjectManager : MonoBehaviour
             string markerName = kvp.Key;
             GameObject obj = kvp.Value;
             
+            // 静的マーカーはスキップ
+            if (markerTypes.TryGetValue(markerName, out MarkerType type) && type == MarkerType.Static)
+            {
+                Debug.Log($"[TapToggle] {markerName}: 静的マーカーのためスキップ");
+                continue;
+            }
+            
             // 現在の表示状態を取得（デフォルトはtrue）
             if (!objectVisibilityStates.TryGetValue(markerName, out bool currentState))
             {
@@ -219,7 +238,7 @@ public class ImageTrackingObjectManager : MonoBehaviour
             // オブジェクトの表示状態を更新
             obj.SetActive(newState);
             
-            Debug.Log($"[TapToggle] {markerName}: {(currentState ? "表示" : "非表示")} → {(newState ? "表示" : "非表示")}");
+            Debug.Log($"[TapToggle] {markerName}: {(currentState ? "表示" : "非表示")} → {(newState ? "表示" : "非表示")} (動的)");
         }
     }
 
@@ -230,6 +249,12 @@ public class ImageTrackingObjectManager : MonoBehaviour
             string markerName = kvp.Key;
             GameObject obj = kvp.Value;
             
+            // 静的マーカーはスキップ
+            if (markerTypes.TryGetValue(markerName, out MarkerType type) && type == MarkerType.Static)
+            {
+                continue;
+            }
+            
             // 現在表示されているオブジェクトを見つけて切り替え
             if (obj.activeInHierarchy)
             {
@@ -238,7 +263,7 @@ public class ImageTrackingObjectManager : MonoBehaviour
                 objectVisibilityStates[markerName] = newState;
                 obj.SetActive(newState);
                 
-                Debug.Log($"[TapToggle] 個別切り替え - {markerName}: {(currentState ? "表示" : "非表示")} → {(newState ? "表示" : "非表示")}");
+                Debug.Log($"[TapToggle] 個別切り替え - {markerName}: {(currentState ? "表示" : "非表示")} → {(newState ? "表示" : "非表示")} (動的)");
                 break; // 最初の1つだけ切り替え
             }
         }
@@ -268,16 +293,21 @@ public class ImageTrackingObjectManager : MonoBehaviour
             var name = trackedImage.referenceImage.name;
             Debug.Log($"新しいマーカーを検出: {name}, トラッキング状態: {trackedImage.trackingState}");
             // マーカー名とプレハブのマッピングからプレハブを取得
-            var prefab = markerNameToPrefab.Find(x => x.name == name)?.prefab;
-            if (prefab != null)
+            var nameToPrefab = markerNameToPrefab.Find(x => x.name == name);
+            if (nameToPrefab?.prefab != null)
             {
-                var instance = Instantiate(prefab, trackedImage.transform);
+                var instance = Instantiate(nameToPrefab.prefab, trackedImage.transform);
                 ApplyTransformAdjustments(instance.transform, trackedImage.transform.position, trackedImage.transform.eulerAngles);
                 spawnedObjects.Add(name, instance);
                 
+                // マーカータイプを記録
+                markerTypes[name] = nameToPrefab.markerType;
+                
                 // 新しいオブジェクトは初期状態で表示
                 objectVisibilityStates[name] = true;
-                Debug.Log($"[TapToggle] 新しいオブジェクト '{name}' を表示状態で追加");
+                
+                string typeText = nameToPrefab.markerType == MarkerType.Dynamic ? "動的" : "静的";
+                Debug.Log($"[TapToggle] 新しいオブジェクト '{name}' を表示状態で追加 ({typeText})");
             }
         }
         // 更新された画像
@@ -291,20 +321,29 @@ public class ImageTrackingObjectManager : MonoBehaviour
                 // プレハブの位置と回転を更新
                 ApplyTransformAdjustments(obj.transform, trackedImage.transform.position, trackedImage.transform.eulerAngles);
 
-                // ユーザーによる表示制御状態をチェック
-                bool userVisibilityState = objectVisibilityStates.GetValueOrDefault(name, true);
+                // マーカータイプに基づく表示制御
+                MarkerType markerType = markerTypes.GetValueOrDefault(name, MarkerType.Dynamic);
                 
-                // トラッキング状態に基づく処理（ユーザー設定も考慮）
+                // トラッキング状態に基づく処理
                 switch (trackedImage.trackingState)
                 {
                     case TrackingState.Tracking:
                     case TrackingState.Limited:
-                        // トラッキング中かつユーザーが表示状態にしている場合のみ表示
-                        obj.SetActive(userVisibilityState);
+                        if (markerType == MarkerType.Static)
+                        {
+                            // 静的マーカーは常に表示
+                            obj.SetActive(true);
+                        }
+                        else
+                        {
+                            // 動的マーカーはユーザー設定に従う
+                            bool userVisibilityState = objectVisibilityStates.GetValueOrDefault(name, true);
+                            obj.SetActive(userVisibilityState);
+                        }
                         break;
 
                     case TrackingState.None:
-                        // トラッキング失敗時は強制非表示
+                        // トラッキング失敗時は静的/動的問わず強制非表示
                         obj.SetActive(false);
                         break;
                 }
@@ -322,8 +361,9 @@ public class ImageTrackingObjectManager : MonoBehaviour
                 Destroy(obj);
                 spawnedObjects.Remove(name);
                 
-                // 表示状態もクリーンアップ
+                // 表示状態とマーカータイプもクリーンアップ
                 objectVisibilityStates.Remove(name);
+                markerTypes.Remove(name);
                 
                 Debug.Log($"マーカーを削除: {name}");
             }
@@ -420,14 +460,23 @@ public class ImageTrackingObjectManagerEditor : Editor
                     {
                         EditorGUILayout.BeginHorizontal();
                         EditorGUILayout.Space();
-                        EditorGUILayout.LabelField(pair.name, GUILayout.Width(150));
+                        EditorGUILayout.LabelField(pair.name, GUILayout.Width(120));
                         var newPrefab = (GameObject)
-                            EditorGUILayout.ObjectField(pair.prefab, typeof(GameObject), true);
+                            EditorGUILayout.ObjectField(pair.prefab, typeof(GameObject), true, GUILayout.Width(150));
                         if (newPrefab != pair.prefab)
                         {
                             pair.prefab = newPrefab;
                             EditorUtility.SetDirty(manager);
                         }
+                        
+                        // マーカータイプ選択
+                        var newType = (MarkerType)EditorGUILayout.EnumPopup(pair.markerType, GUILayout.Width(80));
+                        if (newType != pair.markerType)
+                        {
+                            pair.markerType = newType;
+                            EditorUtility.SetDirty(manager);
+                        }
+                        
                         EditorGUILayout.EndHorizontal();
                     }
                     EditorGUI.indentLevel--;
