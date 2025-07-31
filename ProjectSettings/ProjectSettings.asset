@@ -143,12 +143,12 @@ PlayerSettings:
   tvOSBundleVersion: 1.0
   bundleVersion: 0.1
   preloadedAssets:
+  - {fileID: 4800000, guid: c9f956787b1d945e7b36e0516201fc76, type: 3}
+  - {fileID: 4800000, guid: 0945859e5a1034c2cb6dce53cb4fb899, type: 3}
   - {fileID: 11400000, guid: a6c554692a20a4346b8fd68932f68460, type: 2}
   - {fileID: -6381684923104081950, guid: a2ade9c8f3ec041fb8952df1d9cecb28, type: 2}
   - {fileID: 11400000, guid: caa470725008c4266940fe50f1d098f6, type: 2}
   - {fileID: -5598877977650348946, guid: a771a18a24c3246e384515d23a96870e, type: 2}
-  - {fileID: 4800000, guid: c9f956787b1d945e7b36e0516201fc76, type: 3}
-  - {fileID: 4800000, guid: 0945859e5a1034c2cb6dce53cb4fb899, type: 3}
   metroInputSource: 0
   wsaTransparentSwapchain: 0
   m_HolographicPauseOnTrackingLoss: 1
