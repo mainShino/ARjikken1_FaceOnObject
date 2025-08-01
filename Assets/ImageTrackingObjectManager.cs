@@ -43,7 +43,7 @@ public class ImageTrackingObjectManager : MonoBehaviour
     // オブジェクト表示切り替え機能
     [Header("Object Visibility Control")]
     [SerializeField] private bool enableTapToToggle = true;  // タップ切り替え機能の有効/無効
-    [SerializeField] private bool toggleAllObjects = true;   // true: 全体切り替え, false: 個別切り替え
+    [SerializeField] private bool toggleAllObjects = false;   // true: 全体切り替え, false: 個別切り替え
     
     // 各マーカーのオブジェクト表示状態を管理
     private Dictionary<string, bool> objectVisibilityStates = new Dictionary<string, bool>();
